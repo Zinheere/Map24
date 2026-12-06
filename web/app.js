@@ -350,10 +350,69 @@ let selected = null, selectedAp = null, ME = null, atcData = [], atisData = [], 
 let autoSelectMeOnMatch = false;
 const A = new Map(), markers = new Map(), trails = new Map();
 const landingTags = new Map(), landingTagIds = new Set();
-let liveLayer, trailLayer, landingLayer, vecLayer, routeLayer, apLayer, wpLayer, replayLayer, landingServer = null;
+let liveLayer, trailLayer, landingLayer, vecLayer, routeLayer, apLayer, wpLayer, replayLayer, measureLayer, measurementDrag, landingServer = null;
 let lastHeavy = 0, meSeen = false;
 
 // ---------- map ----------
+function clearMeasurements() {
+  if (measureLayer) measureLayer.clearLayers();
+  measurementDrag = null;
+}
+function bindMeasureDraw() {
+  const box = map.getContainer();
+  const makeLabel = (className, width, anchor) => L.marker([0, 0], {
+    interactive: false, keyboard: false,
+    icon: L.divIcon({ className: `measure-label ${className}`, html: "", iconSize: [width, 18], iconAnchor: anchor }),
+  }).addTo(measureLayer);
+  const update = (draw, e) => {
+    const end = map.mouseEventToLatLng(e);
+    draw.line.setLatLngs([draw.start, end]);
+    const mid = L.latLng((draw.start.lat + end.lat) / 2, (draw.start.lng + end.lng) / 2);
+    const a = { x: draw.start.lng, y: -draw.start.lat }, b = { x: end.lng, y: -end.lat };
+    const heading = (from, to) => String(Math.round(brg(from, to)) % 360).padStart(3, "0");
+    const startPx = map.latLngToContainerPoint(draw.start), endPx = map.latLngToContainerPoint(end);
+    const dx = endPx.x - startPx.x, dy = endPx.y - startPx.y, length = Math.hypot(dx, dy) || 1;
+    const tangent = L.point(dx / length, dy / length);
+    const offset = 1 + 20 * Math.abs(tangent.x) + 9 * Math.abs(tangent.y);
+    draw.startLabel.setLatLng(map.containerPointToLatLng(startPx.subtract(tangent.multiplyBy(offset)))).getElement().textContent = `${heading(a, b)}°`;
+    draw.endLabel.setLatLng(map.containerPointToLatLng(endPx.add(tangent.multiplyBy(offset)))).getElement().textContent = `${heading(b, a)}°`;
+    draw.distance.setLatLng(mid).getElement().textContent = `${dNM(a, b).toFixed(1)} NM`;
+  };
+  box.addEventListener("pointerdown", (e) => {
+    if (e.button !== 2 || mode || e.target.closest?.(".lb")) return;
+    e.preventDefault(); e.stopPropagation();
+    const start = map.mouseEventToLatLng(e);
+    const line = L.polyline([start, start], { color: "#fff", weight: 2, opacity: 0.95, interactive: false }).addTo(measureLayer);
+    measurementDrag = {
+      id: e.pointerId, start, line,
+      startLabel: makeLabel("measure-start", 40, [20, 9]),
+      endLabel: makeLabel("measure-end", 40, [20, 9]),
+      distance: makeLabel("measure-distance", 120, [60, 9]),
+    };
+    box.setPointerCapture(e.pointerId);
+  }, true);
+  box.addEventListener("mousedown", (e) => {
+    if (e.button === 2 && !e.target.closest?.(".lb")) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  box.addEventListener("pointermove", (e) => {
+    if (!measurementDrag || e.pointerId !== measurementDrag.id) return;
+    e.preventDefault();
+    update(measurementDrag, e);
+  });
+  box.addEventListener("pointerup", (e) => {
+    if (!measurementDrag || e.pointerId !== measurementDrag.id) return;
+    const draw = measurementDrag;
+    update(draw, e);
+    clearMeasurements();
+  });
+  box.addEventListener("pointercancel", (e) => {
+    if (!measurementDrag || e.pointerId !== measurementDrag.id) return;
+    clearMeasurements();
+  });
+  box.addEventListener("contextmenu", (e) => {
+    if (!e.target.closest?.(".lb")) e.preventDefault();
+  }, true);
+}
 function buildMap() {
   const b = getBounds();
   const bounds = [[-b.yMax, b.xMin], [-b.yMin, b.xMax]];
@@ -391,6 +450,7 @@ function buildMap() {
   vecLayer = L.layerGroup(); liveLayer = L.layerGroup(); replayLayer = L.layerGroup();
 
   [wpLayer, apLayer, trailLayer, landingLayer, routeLayer, vecLayer, liveLayer].forEach((g) => g.addTo(map));
+  measureLayer = L.layerGroup().addTo(map);
   map.on("click", () => { if (!mode && selected) deselect(); });
   map.on("dragstart", () => { if (st.follow) { save("follow", false); syncFollowUI(); } });
   // --zs = screen pixels per stud at the current zoom (CRS.Simple: 1 px per stud at zoom 0). style.css uses it to size planes to their real size.
@@ -405,7 +465,7 @@ function buildMap() {
   // Update labels and sizes after the non-animated zoom settles.
   map.on("zoomend", () => { zoomClasses(); zoomVar(map.getZoom()); for (const cs of tagOff.keys()) layoutTagLine(cs); }); // zoom can hide a tag's second line, so re-measure dragged tags
   zoomClasses();
-  zoomVar(map.getZoom()); bindTagDrag();
+  zoomVar(map.getZoom()); bindTagDrag(); bindMeasureDraw();
 }
 
 // ---------- aircraft rendering ----------
@@ -1614,6 +1674,7 @@ function bindKeys() {
     const tag = (e.target.tagName || "").toLowerCase(), typing = tag === "input" || tag === "textarea" || tag === "select";
     if (e.key === "Escape") {
       if (typing) { e.target.blur(); return; }
+      clearMeasurements();
       if (selected) deselect(); else if (selectedAp) closeAirport();
       return;
     }
@@ -1772,7 +1833,7 @@ function bindUI() {
   requestAnimationFrame(animateFrame);
   drawAirports(); drawWaypoints();
   bootStage("Setting up controls", 76);
-  bindUI();
+  bindUI(); bindKeys();
   window.__uiReady = true; if (typeof initEnhancements === "function") initEnhancements(); // sidebar, settings and tools UI, coords (ux.js)
   applyHash(true);
   bootStage("Connecting to live traffic", 88);

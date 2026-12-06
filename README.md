@@ -1,4 +1,4 @@
-# Map24 (v1.3.33)
+# Map24 (v1.3.39)
 
 Node server holds one upstream connection to 24data, caches state, and fans out to browsers over SSE. The frontend is a static Leaflet map.
 
@@ -26,7 +26,9 @@ A big `map.png` is slow to load and heavy to zoom. Cut it into tiles once and th
 The map uses the tiles automatically when `web/assets/tiles/meta.json` exists, and falls back to the single image when it does not. Delete `web/assets/tiles` to go back. Re-run `npm run tiles` whenever `map.png` changes; changing `bounds` does **not** need new tiles.
 
 ## Shortcuts
-`/` search · `F` follow · `S` hide/show side panel · `0` fit map · `Esc` clear (closes the open airport too) · `?` list all shortcuts
+`/` search · `F` follow · `S` hide/show side panel · `0` fit map · `Esc` clear selection (or close an airport) · `?` list all shortcuts
+
+Right-drag on the map to preview a white measurement line with distance in nautical miles and reciprocal headings just beyond its endpoints. The line and readouts disappear when you release the right button.
 
 ## Side panel
 - **Drag its inner edge** to make it wider or narrower (taller or shorter on a phone, where it sits under the map). Double-click the edge to reset. With the edge focused, arrow keys resize (Shift = bigger steps). The size is remembered.

@@ -191,6 +191,7 @@ section[data-pane] { animation:fade .16s ease-out; }
 /* a tag and its connector line share one see-through-ness, --tag-a (set on #map): the tag's background and the line's stroke both use it, so changing it changes both. The line has no shadow. */
 #map { --tag-a:.72; } [data-theme="light"] #map { --tag-a:.85; }
 .lbline line { stroke:#fff; stroke-opacity:var(--tag-a); stroke-width:1.5; stroke-linecap:round; } /* white in both themes: it is drawn over the map, which is dark blue either way */
+.measure-label { border:0 !important; background:transparent !important; color:#fff; font:600 12px/18px system-ui,-apple-system,"Segoe UI",sans-serif; white-space:nowrap; text-align:center; text-shadow:0 1px 3px #000,0 0 5px #000; pointer-events:none; }
 .tagdrag, .tagdrag * { cursor:grabbing !important; }
 .lb { background:rgba(10,15,22,var(--tag-a)); }
 [data-theme="light"] .lb { color:#111; background:rgba(255,255,255,var(--tag-a)); border-color:rgba(0,0,0,.08); } [data-theme="light"] .lb i { color:#333; }
