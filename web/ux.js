@@ -167,7 +167,7 @@
       const pref = sel.value || "dark";
       const t = pref === "system" ? (mq.matches ? "light" : "dark") : pref;
       document.documentElement.dataset.theme = t;
-      if (meta) meta.content = t === "light" ? "#ffffff" : "#131a24";
+      if (meta) meta.content = t === "light" ? "#ffffff" : "#1a1a1a";
     };
     sel.addEventListener("change", apply); // runs after app.js's own handler, so it has the final say
     mq.addEventListener("change", apply);
