@@ -1,3 +1,6 @@
+# Patch files
+*.patch
+
 # Dependencies
 node_modules/
 

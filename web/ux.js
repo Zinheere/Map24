@@ -167,7 +167,7 @@
       const pref = sel.value || "dark";
       const t = pref === "system" ? (mq.matches ? "light" : "dark") : pref;
       document.documentElement.dataset.theme = t;
-      if (meta) meta.content = t === "light" ? "#ffffff" : "#131a24";
+      if (meta) meta.content = t === "light" ? "#ffffff" : "#191919";
     };
     sel.addEventListener("change", apply); // runs after app.js's own handler, so it has the final say
     mq.addEventListener("change", apply);
@@ -179,13 +179,13 @@
     const row = $("accentRow");
     if (!row) return;
     const customInput = $("customAccent"), root = document.documentElement;
-    const LIST = [["blue", "Blue"], ["green", "Green"], ["amber", "Amber"], ["orange", "Orange"], ["rose", "Rose"], ["pink", "Pink"], ["violet", "Violet"], ["slate", "Slate"]];
+    const LIST = [["blue", "Default"], ["green", "Green"], ["amber", "Amber"], ["orange", "Orange"], ["rose", "Rose"], ["pink", "Pink"], ["violet", "Violet"], ["slate", "Slate"]];
     const customInk = (hex) => {
       const n = parseInt(hex.slice(1), 16), c = (s) => {
         const v = ((n >> s) & 255) / 255;
         return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
       };
-      return .2126 * c(16) + .7152 * c(8) + .0722 * c(0) > .179 ? "#0d1218" : "#fff";
+      return .2126 * c(16) + .7152 * c(8) + .0722 * c(0) > .179 ? "#111111" : "#fff";
     };
     const setCustomSwatch = (hex) => {
       customInput.parentElement.style.setProperty("--custom-swatch", hex);

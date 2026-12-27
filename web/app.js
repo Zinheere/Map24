@@ -587,7 +587,7 @@ function spanMetres(type) {
 }
 function acIcon(a) {
   const emg = a.isEmergencyOccuring, gnd = a.isOnGround === true;
-  const col = gnd ? "#a3b1c6" : altColor(a.altitude || 0);
+  const col = gnd ? "#b0b0b0" : altColor(a.altitude || 0);
   const heli = isHeli(a.aircraftType);
   const cls = "ac" + (heli ? " heli" : "") + (emg ? " emg" : "") + (ME && a.callsign === ME.callsign ? " me" : "") + (a.callsign === selected ? " sel" : "");
   const k = (spanMetres(a.aircraftType) / M_PER_STUD / ICON_SPAN_PX).toFixed(3); // icon scale per pixel-per-stud; style.css turns it into the size for the current zoom
@@ -662,7 +662,9 @@ function applyFixTextSize(size = st.fixTextSize, zoom = map?.getZoom() ?? 0) {
 }
 function applyFixColor(color = st.fixColor) {
   const value = typeof color === "string" && /^#[\da-f]{6}$/i.test(color) ? color : DEFAULTS.fixColor;
-  document.documentElement.style.setProperty("--fix-color", value);
+  // the default colour comes from the theme (grey in dark, blue in light); only a colour the user picked overrides it
+  if (value === DEFAULTS.fixColor) document.documentElement.style.removeProperty("--fix-color");
+  else document.documentElement.style.setProperty("--fix-color", value);
   const input = $("setFixColor");
   if (input && input.value !== value) input.value = value;
 }
@@ -793,7 +795,7 @@ function trailColorRuns(pts) {
   for (let i = 0; i < pts.length - 1; i++) {
     const a = trailAltitude(pts[i][2]), b = trailAltitude(pts[i + 1][2]);
     const alt = a == null ? b : b == null ? a : (a + b) / 2;
-    const nextColor = alt == null ? "#8d9ab0" : altColor(Math.round(alt / 100) * 100);
+    const nextColor = alt == null ? "#999999" : altColor(Math.round(alt / 100) * 100);
     if (nextColor !== color) {
       if (line.length > 1) runs.push({ color, points: line });
       color = nextColor;
@@ -1071,7 +1073,7 @@ function drawOverlays() {
   routeLayer.clearLayers();
   const subj = [ME, A.get(selected)].filter((x, i, arr) => x && arr.indexOf(x) === i);
   for (const a of subj) {
-    const col = a === ME ? "#4cc2ff" : "#b388ff";
+    const col = a !== ME ? "#b388ff" : document.documentElement.dataset.theme === "light" ? "#4cc2ff" : "#e0e0e0";
     if (a.fp) {
       const pts = routePoints(a.fp);
       if (pts.length > 1) L.polyline(pts.map(ll), { color: col, weight: 2, opacity: 0.55, interactive: false }).addTo(routeLayer);
